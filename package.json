@@ -13,8 +13,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "dist:win": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && electron-vite build && electron-builder --win",
-    "dist:mac": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && electron-vite build && electron-builder --mac"
+    "dist:win": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && electron-vite build && electron-builder --win --publish never",
+    "dist:mac": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && electron-vite build && electron-builder --mac --publish never"
   },
   "dependencies": {
     "fflate": "^0.8.2",
