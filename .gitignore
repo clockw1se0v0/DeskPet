@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+dist-new/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.workbuddy/
+covie-designer-skills/
+DESIGN.md

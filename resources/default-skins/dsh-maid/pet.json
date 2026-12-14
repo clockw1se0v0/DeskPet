@@ -1,0 +1,82 @@
+{
+  "id": "dsh-maid",
+  "name": "蓝发小女仆",
+  "description": "源自开源项目 PC2005-cloud/dsh-pet (MIT) 的透明动画套包",
+  "motion_preset": "bouncy",
+  "author": "PC2005-cloud/dsh-pet (MIT)",
+  "default_scale": 1.2,
+  "states": {
+    "idle": {
+      "chromaKey": false,
+      "type": "video",
+      "src": "idle.webm",
+      "chromaTolerance": 48
+    },
+    "listening": {
+      "chromaKey": false,
+      "type": "video",
+      "src": "idle.webm"
+    },
+    "thinking": {
+      "chromaKey": false,
+      "type": "video",
+      "src": "thinking.webm",
+      "chromaTolerance": 48
+    },
+    "speaking": {
+      "chromaKey": false,
+      "type": "video",
+      "src": "speaking.webm",
+      "chromaTolerance": 48
+    },
+    "reminding": {
+      "chromaKey": false,
+      "type": "video",
+      "src": "reminding.webm",
+      "chromaTolerance": 48
+    },
+    "happy": {
+      "chromaKey": false,
+      "type": "video",
+      "src": "happy.webm",
+      "chromaTolerance": 48
+    },
+    "sleeping": {
+      "chromaKey": false,
+      "type": "video",
+      "src": "sleeping.webm",
+      "chromaTolerance": 48
+    },
+    "offline": {
+      "chromaKey": false,
+      "type": "video",
+      "src": "offline.webm"
+    }
+  },
+  "custom_actions": [
+    {
+      "chromaKey": false,
+      "name": "吃零食",
+      "id": "act-snack",
+      "type": "video",
+      "src": "action-snack.webm",
+      "chromaTolerance": 55
+    },
+    {
+      "chromaKey": false,
+      "name": "堆雪人",
+      "id": "act-snowman",
+      "type": "video",
+      "src": "action-snowman.webm",
+      "chromaTolerance": 55
+    },
+    {
+      "chromaKey": false,
+      "name": "开心小跑",
+      "id": "act-run",
+      "type": "video",
+      "src": "action-run.webm",
+      "chromaTolerance": 55
+    }
+  ]
+}

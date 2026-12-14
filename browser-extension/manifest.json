@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "DeskPet 浏览器助手",
+  "version": "1.0.0",
+  "description": "连接本地 DeskPet 桌宠，支持按需操作 Chrome/Edge 网页与网页变化监控（仅本机 127.0.0.1 通信）。",
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "action": {
+    "default_title": "DeskPet 浏览器助手",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["tabs", "scripting", "alarms", "activeTab", "storage"],
+  "host_permissions": ["<all_urls>"]
+}

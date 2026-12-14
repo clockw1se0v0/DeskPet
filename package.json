@@ -1,0 +1,43 @@
+{
+  "name": "deskpet",
+  "version": "1.0.0",
+  "description": "Local-first desktop pet and personal assistant with daily journal, quick notes, todos, browser control, and DIY skin studio.",
+  "author": "DeskPet Contributors",
+  "license": "MIT",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron ./out/main/index.js",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dist:win": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && electron-vite build && electron-builder --win",
+    "dist:mac": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && electron-vite build && electron-builder --mac"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "lucide-react": "^0.511.0",
+    "openai": "^7.71.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "zustand": "^5.0.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
