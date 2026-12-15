@@ -1,0 +1,35 @@
+name: Bug 反馈
+description: 反馈程序异常、崩溃或显示问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DeskPet 版本
+      placeholder: 例如 v1.0.0 或源码运行
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      placeholder: 请描述你做了什么操作、实际发生了什么、期望是什么
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 截图或报错信息（可选）
+      placeholder: 可直接粘贴截图或控制台报错

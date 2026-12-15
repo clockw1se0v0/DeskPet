@@ -14,6 +14,7 @@ import {
   Trash2
 } from 'lucide-react'
 import type { AppSettings, FocusSessionState, SearchResult } from '@shared/types'
+import { isLocalModelUrl } from '@shared/model-presets'
 import { MarkdownView } from '@renderer/shared/MarkdownView'
 import { SnowfallCanvas } from '@renderer/shared/SnowfallCanvas'
 import { JournalPage, type JournalJumpTarget } from './pages/JournalPage'
@@ -88,7 +89,7 @@ export function App() {
 
   const checkCurrentModel = useCallback(async (settings?: AppSettings) => {
     const s = settings ?? (await window.deskPet.settings.get())
-    if (!s.has_api_key) {
+    if (!s.has_api_key && !isLocalModelUrl(s.model_base_url)) {
       setModelHealth({
         status: 'unconfigured',
         message: '尚未配置 API Key',

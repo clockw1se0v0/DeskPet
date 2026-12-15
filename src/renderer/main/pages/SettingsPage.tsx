@@ -22,6 +22,7 @@ import type {
   PetSkin,
   PromptItem
 } from '@shared/types'
+import { MODEL_PRESETS, isLocalModelUrl, type ModelPreset } from '@shared/model-presets'
 import { PetAvatar } from '@renderer/shared/PetAvatar'
 import { MarkdownView } from '@renderer/shared/MarkdownView'
 import { AppleSelect } from '@renderer/shared/AppleSelect'
@@ -526,6 +527,7 @@ export function SettingsPage({
                     setProfileModelName('')
                     setApiKeyInput('')
                     setAvailableModels([])
+                    setModelsError(null)
                     setTestResult(null)
                   }}
                   className="btn-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-dashed text-xs hover:bg-[var(--bg-subtle)]"
@@ -533,6 +535,78 @@ export function SettingsPage({
                 >
                   <Plus size={12} /> 新建配置
                 </button>
+              </div>
+
+              {/* Quick Presets Bar */}
+              <div className="space-y-1.5">
+                <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                  快速预设（点击自动填入协议与地址，本地服务将自动探测模型）
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {MODEL_PRESETS.map((preset: ModelPreset) => {
+                    const isMatched =
+                      profileProtocol === preset.protocol &&
+                      profileBaseUrl.trim().replace(/\/+$/, '') ===
+                        preset.baseUrl.replace(/\/+$/, '')
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={async () => {
+                          modelDirtyRef.current = true
+                          if (!profileNameInput.trim() || profileNameInput.trim() === '默认配置') {
+                            setProfileNameInput(preset.profileName)
+                          }
+                          setProfileProtocol(preset.protocol)
+                          setProfileBaseUrl(preset.baseUrl)
+                          setProfileModelName(preset.defaultModel)
+                          setAvailableModels([])
+                          setModelsError(null)
+                          setTestResult(null)
+                          if (preset.isLocal) {
+                            setLoadingModels(true)
+                            try {
+                              const res = await window.deskPet.settings.listModels({
+                                protocol: preset.protocol,
+                                baseUrl: preset.baseUrl,
+                                apiKey: ''
+                              })
+                              if (res.ok && res.models.length > 0) {
+                                setAvailableModels(res.models)
+                                setProfileModelName(res.models[0])
+                                showToast(
+                                  `已探测到 ${res.models.length} 个 ${preset.label} 模型，已默认选中 ${res.models[0]}`
+                                )
+                              } else if (res.ok) {
+                                showToast(`${preset.label} 已连通，但尚未拉取到模型`)
+                              } else {
+                                setModelsError(
+                                  `未探测到运行中的 ${preset.label}（${res.message || '请确认本地服务已启动'}）`
+                                )
+                              }
+                            } catch (err) {
+                              setModelsError(
+                                err instanceof Error ? err.message : `未探测到 ${preset.label}`
+                              )
+                            } finally {
+                              setLoadingModels(false)
+                            }
+                          } else {
+                            showToast(`已填入 ${preset.label} 预设，填写 API Key 后保存即可`)
+                          }
+                        }}
+                        className="btn-press px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+                        style={{
+                          background: isMatched ? 'var(--accent-soft)' : 'var(--bg-canvas)',
+                          borderColor: isMatched ? 'var(--accent)' : 'var(--border-hairline)',
+                          color: isMatched ? 'var(--accent)' : 'var(--text-secondary)'
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -582,16 +656,23 @@ export function SettingsPage({
               {(() => {
                 const editingProf = settings.model_profiles.find((p) => p.id === editingProfileId)
                 const hasKey = Boolean(editingProf?.has_api_key)
+                const isLocal = isLocalModelUrl(profileBaseUrl)
                 return (
                   <label className="block space-y-1.5">
                     <span className="font-medium">
-                      API Key {hasKey ? '· 已配置' : '· 未配置'}
+                      API Key {hasKey ? '· 已配置' : isLocal ? '· 本地免填（可选）' : '· 未配置'}
                     </span>
                     <input
                       type="password"
                       value={apiKeyInput}
                       onChange={(e) => setApiKeyInput(e.target.value)}
-                      placeholder={hasKey ? '留空保持不变，输入新 Key 将覆盖' : 'sk-...'}
+                      placeholder={
+                        hasKey
+                          ? '留空保持不变，输入新 Key 将覆盖'
+                          : isLocal
+                            ? '本地模型（如 Ollama / LM Studio）通常无需填写'
+                            : 'sk-...'
+                      }
                       className="w-full px-3 py-2 rounded-xl border bg-transparent text-sm outline-none focus:border-[var(--accent)]"
                       style={{ borderColor: 'var(--border-strong)' }}
                     />
@@ -715,7 +796,8 @@ export function SettingsPage({
                       }
                       setApiKeyInput('')
                       setAvailableModels([])
-                      if (!saved.has_api_key) {
+                      setTestResult(null)
+                      if (!saved.has_api_key && !isLocalModelUrl(saved.model_base_url)) {
                         onModelHealthChange?.({
                           status: 'unconfigured',
                           message: '尚未配置 API Key',

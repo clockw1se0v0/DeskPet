@@ -29,6 +29,7 @@ import type {
   Todo,
   TodoPriority
 } from '@shared/types'
+import { isLocalModelUrl } from '@shared/model-presets'
 import { PetAvatar } from '@renderer/shared/PetAvatar'
 import { MarkdownView } from '@renderer/shared/MarkdownView'
 import { SnowfallCanvas } from '@renderer/shared/SnowfallCanvas'
@@ -200,7 +201,7 @@ export function PetApp() {
     setSkin(matched)
     if (s.dnd_manual) {
       setPetState('sleeping')
-    } else if (!s.has_api_key) {
+    } else if (!s.has_api_key && !isLocalModelUrl(s.model_base_url)) {
       setPetState('offline')
     }
   }, [])
@@ -234,6 +235,33 @@ export function PetApp() {
     void loadConfig()
     void refreshQuickLists()
     void window.deskPet.focus.getState().then(setFocusState).catch(() => {})
+
+    // First-launch friendly welcome greeting (shown once per installation)
+    let welcomeTimer: number | null = null
+    let welcomeDismissTimer: number | null = null
+    try {
+      if (!window.localStorage.getItem('deskpet_welcomed_v1')) {
+        welcomeTimer = window.setTimeout(() => {
+          window.localStorage.setItem('deskpet_welcomed_v1', '1')
+          triggerTemporaryHappy()
+          setNotification((cur) =>
+            cur ?? {
+              id: 'welcome-onboarding',
+              kind: 'custom',
+              title: '你好呀，欢迎来到 DeskPet ✨',
+              body: '摸摸头可以互动，双击我可随时聊天或记待办；打开主窗口还能 DIY 专属皮肤或一键接入本地 Ollama 模型～',
+              actions: [],
+              created_at: Date.now()
+            }
+          )
+          welcomeDismissTimer = window.setTimeout(() => {
+            setNotification((cur) => (cur?.id === 'welcome-onboarding' ? null : cur))
+          }, 12000)
+        }, 1400)
+      }
+    } catch {
+      // ignore storage errors
+    }
     const offFocusState = window.deskPet.on.focusState((st) => {
       setFocusState(st)
     })
@@ -330,6 +358,8 @@ export function PetApp() {
       offFocusState()
       offCollapse()
       offStream()
+      if (welcomeTimer) window.clearTimeout(welcomeTimer)
+      if (welcomeDismissTimer) window.clearTimeout(welcomeDismissTimer)
     }
   }, [loadConfig, refreshMessages, refreshQuickLists, triggerTemporaryHappy])
 

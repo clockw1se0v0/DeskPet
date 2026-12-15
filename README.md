@@ -1,7 +1,7 @@
 <div align="center">
   <img src="build/icon.png" alt="DeskPet" width="76" />
   <h1>DeskPet</h1>
-  <p>本地优先的开源桌面宠物与个人助理，支持 Windows 与 macOS。</p>
+  <p>开源、本地优先的桌面宠物与 AI 个人助理 —— 支持 DIY 透明视频/绿幕皮肤、每日记录、待办专注、本地模型（Ollama / LM Studio）与浏览器控制。</p>
   <p>
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-0078D6?style=flat-square" alt="Platform" />
     <img src="https://img.shields.io/badge/Electron-45-47848F?style=flat-square&logo=electron&logoColor=white" alt="Electron" />
@@ -12,21 +12,48 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/main.jpg" alt="主界面与桌宠效果" width="100%" />
+  <img src="docs/screenshots/demo.gif" alt="DeskPet 动态演示：桌宠互动、换肤与 DIY 工坊、专注模式、AI 对话与网页监控" width="100%" />
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/skins.jpg" alt="桌宠设置与皮肤工坊" width="100%" /></td>
-    <td width="50%"><img src="docs/screenshots/focus.jpg" alt="专注模式" width="100%" /></td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/main.jpg" alt="每日记录与桌宠陪伴" width="100%" />
+      <sub>每日记录 · 月历统计与 Markdown 笔记</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/ai-chat.jpg" alt="AI 对话与本地记忆" width="100%" />
+      <sub>AI 对话 · 多模型切换与本地数据联动</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/skins.jpg" alt="桌宠皮肤与缩放设置" width="100%" />
+      <sub>内置多套矢量/动画皮肤 · 一键切换与自由缩放</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/diy-studio.jpg" alt="DIY 桌宠工坊" width="100%" />
+      <sub>DIY 桌宠工坊 · 支持图片/动图/透明与绿幕视频</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/focus.jpg" alt="专注模式与桌宠悬浮倒计时" width="100%" />
+      <sub>专注模式 · 桌宠切思考态并显示悬浮倒计时</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/reminders.jpg" alt="定时提醒与浏览器网页监控" width="100%" />
+      <sub>定时提醒与网页监控 · 内置浏览器扩展桥接</sub>
+    </td>
   </tr>
 </table>
 
-## 简介
+## 为什么选择 DeskPet？
 
-DeskPet 把桌面宠物、每日记录、随手记、待办清单、定时提醒、专注番茄钟、AI 对话与浏览器控制整合在一个轻量的桌面客户端里。
-
-所有数据都保存在本机 SQLite 与本地目录中，不绑定云账号，不联网也能正常使用记录、待办、专注和桌宠功能；接入自己的模型 API 后，还可以让桌宠查阅本地记录、协助管理任务或操作浏览器。
+- **数据完全本地优先**：所有记录、待办、记忆与皮肤均保存在本机 SQLite 与本地目录，不绑定云账号、不强制联网，私密条目在服务层自动拦截不外发。
+- **零门槛 DIY 桌宠工坊**：不仅内置矢量与透明动画形象，还支持直接拖入静态图（自带吸色去背）、GIF / APNG、透明 WebM 与绿幕 MP4 制作专属桌宠，并支持 `.zip` 皮肤包（含人设）一键导入导出。
+- **自由接入本地与云端大模型**：支持 OpenAI 兼容 / Anthropic / Gemini 协议，内置 **Ollama / LM Studio（自动探测本地模型、免填 Key）**、DeepSeek、硅基流动、OpenRouter 等一键预设，不绑定任何厂商生态。
+- **陪伴与效率一体化**：把桌宠互动、每日记录、随手记、待办清单、番茄钟专注、定时提醒与 Chrome/Edge 浏览器控制整合在一个轻量桌面端里。
 
 ## 主要功能
 
@@ -49,7 +76,7 @@ DeskPet 把桌面宠物、每日记录、随手记、待办清单、定时提醒
   - 内置番茄钟倒计时，提供 30 分钟 / 1 小时预设与 1~180 分钟自定义时长（可设为默认），支持填写主题或关联待办。
   - 专注期间桌宠切至思考动作并在底部显示悬浮倒计时，期间暂缓闲聊打扰；结束后可一键进入 5 分钟休息、再来一轮、勾选关联待办或记入今日记录。
 - **AI 对话、人设与长期记忆**
-  - 支持保存多组模型配置（OpenAI 兼容、Anthropic、Gemini 协议）并在对话顶栏一键切换；支持自定义快捷提示词、收起历史对话侧栏。
+  - 内置 **Ollama / LM Studio 本地模型一键探测预设（免填 API Key）** 及 DeepSeek、硅基流动、OpenRouter、OpenAI、Anthropic、Gemini 快捷预设；支持保存多组模型配置并在对话顶栏一键切换，支持自定义快捷提示词与收起历史对话侧栏。
   - 内置多套人设与场景提示词，可自由新建编辑；AI 可在对话中查阅本地记录、创建待办/定时任务或启动番茄钟。
   - 支持从对话中自动提炼长期记忆档案（`MEMORY.md`），也可随时手动编辑或清空。
 - **Chrome / Edge 浏览器控制**
@@ -63,7 +90,7 @@ DeskPet 把桌面宠物、每日记录、随手记、待办清单、定时提醒
 普通用户可直接前往本仓库的 **Releases** 页面下载对应版本的安装包或免安装压缩包，双击运行即可：
 
 - **Windows**：下载 `DeskPet Setup x.x.x.exe` 安装，或解压免安装版直接运行 `DeskPet.exe`。
-- **macOS**：可自行从源码构建 `.dmg`（见下方打包命令）。
+- **macOS**：下载对应架构的 `.dmg` 安装包（Apple Silicon 选 `arm64`，Intel 选 `x64`），也可自行从源码构建。如首次打开提示“已损坏”或无法验证开发者（开源未签名），在终端执行 `xattr -cr /Applications/DeskPet.app` 即可正常打开。
 
 > 不配置 AI 模型也可以离线使用桌宠、每日记录、随手记、待办清单、固定文案定时提醒和专注模式；如需 AI 对话与总结，在「设置 → AI 模型」中填入自己的接口地址和 API Key 即可。
 
@@ -130,6 +157,11 @@ pnpm dist:mac   # macOS (需在 macOS 下执行)
 ├── build/             # 应用图标与托盘图标
 └── tests/             # Vitest 单元测试
 ```
+
+## 皮肤分享与社区交流
+
+- 如果你用 DIY 桌宠工坊制作了好玩的 `.zip` 皮肤包，欢迎通过 [Issues（DIY 皮肤包分享模板）](https://github.com/clockw1se0v0/DeskPet/issues/new/choose) 分享给更多小伙伴。
+- 遇到问题或有新想法，也欢迎提交 Issue 或 Pull Request；如果觉得 DeskPet 有趣实用，欢迎点一个 **Star** 支持！
 
 ## 致谢与开源协议
 

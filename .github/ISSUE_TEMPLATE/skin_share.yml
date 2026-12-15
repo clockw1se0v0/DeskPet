@@ -1,0 +1,26 @@
+name: DIY 皮肤包分享
+description: 分享你用 DeskPet DIY 桌宠工坊制作的 .zip 皮肤包
+title: "[Skin] "
+labels: ["skin-showcase"]
+body:
+  - type: input
+    id: skin_name
+    attributes:
+      label: 皮肤名称
+      placeholder: 例如：像素小猫 / 摸鱼柴犬
+    validations:
+      required: true
+  - type: textarea
+    id: preview
+    attributes:
+      label: 预览图 / 动图
+      placeholder: 直接把预览图或 GIF 拖到这里
+    validations:
+      required: true
+  - type: textarea
+    id: download
+    attributes:
+      label: 皮肤包下载与素材版权说明
+      placeholder: 可直接上传 .zip 皮肤包或附上网盘/仓库链接，并注明素材来源或原创声明
+    validations:
+      required: true

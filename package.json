@@ -1,7 +1,27 @@
 {
   "name": "deskpet",
   "version": "1.0.0",
-  "description": "Local-first desktop pet and personal assistant with daily journal, quick notes, todos, browser control, and DIY skin studio.",
+  "description": "Local-first desktop pet and personal assistant with DIY skin studio, daily journal, quick notes, todos, focus mode, local/cloud AI chat, and browser control.",
+  "keywords": [
+    "desktop-pet",
+    "ai-assistant",
+    "local-first",
+    "electron",
+    "ollama",
+    "pomodoro",
+    "todo",
+    "diary",
+    "productivity",
+    "browser-automation"
+  ],
+  "homepage": "https://github.com/clockw1se0v0/DeskPet",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clockw1se0v0/DeskPet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/clockw1se0v0/DeskPet/issues"
+  },
   "author": "DeskPet Contributors",
   "license": "MIT",
   "main": "./out/main/index.js",
