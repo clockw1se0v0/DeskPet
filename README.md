@@ -1,7 +1,7 @@
 <div align="center">
   <img src="build/icon.png" alt="DeskPet" width="76" />
   <h1>DeskPet</h1>
-  <p>开源、本地优先的桌面宠物与 AI 个人助理 —— 支持 DIY 透明视频/绿幕皮肤、每日记录、待办专注、本地模型（Ollama / LM Studio）与浏览器控制。</p>
+  <p>本地优先的开源桌面宠物与个人助理，支持 Windows 和 macOS。</p>
   <p>
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-0078D6?style=flat-square" alt="Platform" />
     <img src="https://img.shields.io/badge/Electron-45-47848F?style=flat-square&logo=electron&logoColor=white" alt="Electron" />
@@ -48,12 +48,11 @@
   </tr>
 </table>
 
-## 为什么选择 DeskPet？
+## 简介
 
-- **数据完全本地优先**：所有记录、待办、记忆与皮肤均保存在本机 SQLite 与本地目录，不绑定云账号、不强制联网，私密条目在服务层自动拦截不外发。
-- **零门槛 DIY 桌宠工坊**：不仅内置矢量与透明动画形象，还支持直接拖入静态图（自带吸色去背）、GIF / APNG、透明 WebM 与绿幕 MP4 制作专属桌宠，并支持 `.zip` 皮肤包（含人设）一键导入导出。
-- **自由接入本地与云端大模型**：支持 OpenAI 兼容 / Anthropic / Gemini 协议，内置 **Ollama / LM Studio（自动探测本地模型、免填 Key）**、DeepSeek、硅基流动、OpenRouter 等一键预设，不绑定任何厂商生态。
-- **陪伴与效率一体化**：把桌宠互动、每日记录、随手记、待办清单、番茄钟专注、定时提醒与 Chrome/Edge 浏览器控制整合在一个轻量桌面端里。
+DeskPet 把桌面宠物、每日记录、随手记、待办清单、定时提醒、专注番茄钟、AI 对话和浏览器控制整合在一个桌面客户端里。
+
+所有数据都保存在本机 SQLite 与本地目录中，不绑定云账号，不联网也能正常使用记录、待办、专注和桌宠功能；接入本地模型（如 Ollama / LM Studio）或常见云端模型 API 后，还可以让桌宠查阅本地记录、协助管理任务或操作浏览器。
 
 ## 主要功能
 
@@ -158,10 +157,9 @@ pnpm dist:mac   # macOS (需在 macOS 下执行)
 └── tests/             # Vitest 单元测试
 ```
 
-## 皮肤分享与社区交流
+## 皮肤分享与反馈
 
-- 如果你用 DIY 桌宠工坊制作了好玩的 `.zip` 皮肤包，欢迎通过 [Issues（DIY 皮肤包分享模板）](https://github.com/clockw1se0v0/DeskPet/issues/new/choose) 分享给更多小伙伴。
-- 遇到问题或有新想法，也欢迎提交 Issue 或 Pull Request；如果觉得 DeskPet 有趣实用，欢迎点一个 **Star** 支持！
+- 欢迎通过 [Issues](https://github.com/clockw1se0v0/DeskPet/issues/new/choose) 分享你制作的 `.zip` DIY 皮肤包，或反馈使用问题与建议。
 
 ## 致谢与开源协议
 
