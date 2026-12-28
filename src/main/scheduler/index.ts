@@ -68,6 +68,9 @@ export class AppScheduler {
   private stopped = false
   private isTicking = false
   private lastFallbackLine = ''
+  private lastCareTickAt = 0
+  private activeStreakMs = 0
+  private lastLateNightCareAt = 0
 
   constructor(
     private readonly database: AppDatabase,
@@ -77,7 +80,8 @@ export class AppScheduler {
     private readonly remindersService: RemindersService,
     private readonly aiOrchestrator: AiOrchestrator,
     private readonly onNotify: (notification: PetBubbleNotification) => void,
-    private readonly onDndStateChange?: (inDnd: boolean) => void
+    private readonly onDndStateChange?: (inDnd: boolean) => void,
+    private readonly getSystemIdleSeconds?: () => number
   ) {}
 
   public setBubbleExpanded(expanded: boolean): void {
@@ -373,6 +377,50 @@ export class AppScheduler {
           inDnd,
           startupBatch
         )
+      }
+    }
+
+    // 4. Local sedentary & late-night care (pure local idle-time check, zero network/recording)
+    if (!isStartup && this.getSystemIdleSeconds) {
+      const nowMs = now.getTime()
+      const idleSec = this.getSystemIdleSeconds()
+      const deltaMs = this.lastCareTickAt > 0 ? Math.min(90_000, Math.max(0, nowMs - this.lastCareTickAt)) : 0
+      this.lastCareTickAt = nowMs
+
+      if (idleSec >= 180) {
+        this.activeStreakMs = 0
+      } else {
+        this.activeStreakMs += deltaMs
+      }
+
+      if (!inDnd && !this.focusActive && !this.bubbleExpanded) {
+        const sedentaryLimitMin = Math.max(15, Math.min(240, settings.care_sedentary_minutes || 60))
+        if (settings.care_sedentary_enabled && this.activeStreakMs >= sedentaryLimitMin * 60_000) {
+          this.activeStreakMs = 0
+          this.onNotify({
+            id: crypto.randomUUID(),
+            kind: 'chitchat',
+            title: '久坐关怀',
+            body: `已经连续在电脑前待了 ${sedentaryLimitMin} 分钟啦，起身喝口水、远眺放松一下眼睛吧～`,
+            actions: [{ id: 'focus_break_5', label: '休息 5 分钟', kind: 'primary' }],
+            created_at: nowMs
+          })
+        } else if (
+          settings.care_late_night_enabled &&
+          idleSec < 120 &&
+          isTimeInRange(hhmm, '23:30', '04:30') &&
+          nowMs - this.lastLateNightCareAt >= 90 * 60_000
+        ) {
+          this.lastLateNightCareAt = nowMs
+          this.onNotify({
+            id: crypto.randomUUID(),
+            kind: 'chitchat',
+            title: '夜深啦',
+            body: `已经 ${hhmm} 了还在忙呀，把进度存好早点去休息吧～`,
+            actions: [],
+            created_at: nowMs
+          })
+        }
       }
     }
 

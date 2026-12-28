@@ -62,7 +62,7 @@ export function TodosPage({
   const [watchMode, setWatchMode] = useState<'keyword' | 'change' | 'ai'>('keyword')
   const [watchKeyword, setWatchKeyword] = useState('')
   const [watchInterval, setWatchInterval] = useState('60')
-  const [watchBrowser, setWatchBrowser] = useState<'' | 'chrome' | 'edge'>('')
+  const [watchBrowser, setWatchBrowser] = useState<'' | 'builtin' | 'chrome' | 'edge'>('builtin')
   const [watchAutoReload, setWatchAutoReload] = useState(false)
   const [watchPauseOnTrigger, setWatchPauseOnTrigger] = useState(false)
   const [checkingWatchId, setCheckingWatchId] = useState<string | null>(null)
@@ -631,15 +631,26 @@ export function TodosPage({
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-sm font-semibold">提醒规则与免打扰</span>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={appSettings.dnd_enabled}
-                      onChange={(e) => void patchReminderSettings({ dnd_enabled: e.target.checked })}
-                      className="accent-[var(--accent)]"
-                    />
-                    <span>启用免打扰时段</span>
-                  </label>
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={appSettings.dnd_manual}
+                        onChange={(e) => void patchReminderSettings({ dnd_manual: e.target.checked })}
+                        className="accent-[var(--accent)]"
+                      />
+                      <span>立即免打扰</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={appSettings.dnd_enabled}
+                        onChange={(e) => void patchReminderSettings({ dnd_enabled: e.target.checked })}
+                        className="accent-[var(--accent)]"
+                      />
+                      <span>启用免打扰时段</span>
+                    </label>
+                  </div>
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <label className="space-y-1">
@@ -675,6 +686,49 @@ export function TodosPage({
                       className="w-full px-2.5 py-1.5 rounded-xl border bg-transparent tabular-nums outline-none"
                       style={{ borderColor: 'var(--border-strong)' }}
                     />
+                  </label>
+                </div>
+                <div
+                  className="pt-2.5 border-t flex flex-wrap items-center justify-between gap-3"
+                  style={{ borderColor: 'var(--border-hairline)' }}
+                >
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={appSettings.care_sedentary_enabled}
+                        onChange={(e) =>
+                          void patchReminderSettings({ care_sedentary_enabled: e.target.checked })
+                        }
+                        className="accent-[var(--accent)]"
+                      />
+                      <span>久坐关怀提醒</span>
+                    </label>
+                    <span style={{ color: 'var(--text-tertiary)' }}>每</span>
+                    <input
+                      type="number"
+                      min={15}
+                      max={240}
+                      value={appSettings.care_sedentary_minutes}
+                      onChange={(e) => {
+                        const v = Math.max(15, Math.min(240, Math.round(Number(e.target.value) || 60)))
+                        void patchReminderSettings({ care_sedentary_minutes: v })
+                      }}
+                      className="w-14 px-2 py-0.5 rounded-lg border bg-transparent text-center tabular-nums outline-none"
+                      style={{ borderColor: 'var(--border-strong)' }}
+                    />
+                    <span style={{ color: 'var(--text-tertiary)' }}>分钟（本机活跃时长）</span>
+                  </div>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={appSettings.care_late_night_enabled}
+                      onChange={(e) =>
+                        void patchReminderSettings({ care_late_night_enabled: e.target.checked })
+                      }
+                      className="accent-[var(--accent)]"
+                    />
+                    <span>熬夜关怀（23:30 后活跃提醒早睡）</span>
                   </label>
                 </div>
               </div>
@@ -977,19 +1031,13 @@ export function TodosPage({
                   <span
                     className="text-[11px] px-2 py-0.5 rounded-full"
                     style={{
-                      background:
-                        (browserStatus?.clients.length ?? 0) > 0
-                          ? 'rgba(40,167,69,0.12)'
-                          : 'var(--bg-subtle)',
-                      color:
-                        (browserStatus?.clients.length ?? 0) > 0
-                          ? 'var(--success)'
-                          : 'var(--text-secondary)'
+                      background: 'rgba(40,167,69,0.12)',
+                      color: 'var(--success)'
                     }}
                   >
                     {(browserStatus?.clients.length ?? 0) > 0
-                      ? `已连接 ${browserStatus!.clients.map((c) => c.browser).join('、')}`
-                      : '未连接浏览器扩展'}
+                      ? `已连接 ${browserStatus!.clients.map((c) => c.browser).join('、')} · 内置后台可用`
+                      : '内置后台就绪（免开浏览器）'}
                   </span>
                 </div>
                 <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
@@ -1042,9 +1090,10 @@ export function TodosPage({
                 <AppleSelect
                   size="sm"
                   value={watchBrowser}
-                  onChange={(v) => setWatchBrowser(v as '' | 'chrome' | 'edge')}
+                  onChange={(v) => setWatchBrowser(v as '' | 'builtin' | 'chrome' | 'edge')}
                   options={[
-                    { value: '', label: '自动浏览器' },
+                    { value: 'builtin', label: '内置后台' },
+                    { value: '', label: '自动选择' },
                     { value: 'chrome', label: '仅 Chrome' },
                     { value: 'edge', label: '仅 Edge' }
                   ]}
@@ -1107,7 +1156,7 @@ export function TodosPage({
                       setWatchUrl('')
                       setWatchKeyword('')
                       setWatchInterval('60')
-                      setWatchBrowser('')
+                      setWatchBrowser('builtin')
                       setWatchAutoReload(false)
                       setWatchPauseOnTrigger(false)
                       await load()
@@ -1133,7 +1182,7 @@ export function TodosPage({
                       setWatchUrl('')
                       setWatchKeyword('')
                       setWatchInterval('60')
-                      setWatchBrowser('')
+                      setWatchBrowser('builtin')
                       setWatchAutoReload(false)
                       setWatchPauseOnTrigger(false)
                     }}
@@ -1146,15 +1195,17 @@ export function TodosPage({
               </div>
 
               <div className="flex flex-wrap items-center gap-5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={watchAutoReload}
-                    onChange={(e) => setWatchAutoReload(e.target.checked)}
-                    className="w-3.5 h-3.5 accent-[var(--accent)]"
-                  />
-                  <span>检测时自动刷新已打开的同网址标签页</span>
-                </label>
+                {watchBrowser !== 'builtin' && (
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={watchAutoReload}
+                      onChange={(e) => setWatchAutoReload(e.target.checked)}
+                      className="w-3.5 h-3.5 accent-[var(--accent)]"
+                    />
+                    <span>检测时自动刷新已打开的同网址标签页</span>
+                  </label>
+                )}
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1164,6 +1215,11 @@ export function TodosPage({
                   />
                   <span>触发提醒一次后自动暂停</span>
                 </label>
+                {watchBrowser === 'builtin' && (
+                  <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                    内置静默渲染，无需打开外部浏览器；需登录的页面可在添加后点「登录网页」保存登录态
+                  </span>
+                )}
               </div>
 
               {(browserStatus?.watches.length ?? 0) === 0 ? (
@@ -1197,13 +1253,20 @@ export function TodosPage({
                             className="px-1.5 py-0.5 rounded-md text-[10px]"
                             style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
                           >
+                            {w.browser === 'builtin'
+                              ? '内置后台 · '
+                              : w.browser === 'chrome'
+                                ? 'Chrome · '
+                                : w.browser === 'edge'
+                                  ? 'Edge · '
+                                  : '自动 · '}
                             {w.mode === 'ai'
                               ? `AI 判断：${w.keyword.slice(0, 18)}`
                               : w.mode === 'keyword'
                                 ? `关键词：${w.keyword}`
                                 : '内容变化'}{' '}
                             · 每 {w.interval_sec}s
-                            {w.auto_reload ? ' · 自动刷新' : ''}
+                            {w.browser !== 'builtin' && w.auto_reload ? ' · 自动刷新' : ''}
                             {w.pause_on_trigger ? ' · 触发后暂停' : ''}
                           </span>
                         </div>
@@ -1215,6 +1278,16 @@ export function TodosPage({
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {(w.browser === 'builtin' || !w.browser) && (
+                          <button
+                            onClick={() => void window.deskPet.browser.openWatchLogin(w.url)}
+                            className="btn-press px-2.5 py-1 rounded-lg text-[11px] border hover:bg-[var(--bg-subtle)]"
+                            style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
+                            title="打开内置登录窗口，登录一次后后台监控即可保持登录态"
+                          >
+                            登录网页
+                          </button>
+                        )}
                         <button
                           onClick={() => {
                             setEditingWatchId(w.id)
@@ -1307,7 +1380,7 @@ export function TodosPage({
               setWatchUrl('')
               setWatchKeyword('')
               setWatchInterval('60')
-              setWatchBrowser('')
+              setWatchBrowser('builtin')
               setWatchAutoReload(false)
               setWatchPauseOnTrigger(false)
             }

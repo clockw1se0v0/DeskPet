@@ -250,6 +250,22 @@ export interface FocusSummaryToday {
   sessions: Array<{ label: string; minutes: number; finished_at: number }>
 }
 
+export interface AnnualHeatmapData {
+  days: Record<
+    string,
+    {
+      entryCount: number
+      focusMinutes: number
+      focusCount: number
+    }
+  >
+  totalActiveDays: number
+  longestStreak: number
+  totalFocusMinutes: number
+  totalFocusSessions: number
+  completedTodos: number
+}
+
 export interface TrashItem {
   entity: 'entry' | 'note' | 'todo'
   id: string
@@ -334,6 +350,10 @@ export interface AppSettings {
   pet_toggle_visible_shortcut: string
   pet_focus_shortcut: string
   focus_default_minutes: number
+  focus_auto_log_journal: boolean
+  care_sedentary_enabled: boolean
+  care_sedentary_minutes: number
+  care_late_night_enabled: boolean
   pet_shortcut: string
   dnd_enabled: boolean
   dnd_manual: boolean
@@ -372,7 +392,7 @@ export interface BrowserPageWatch {
   id: string
   name: string
   url: string
-  browser?: 'chrome' | 'edge'
+  browser?: 'builtin' | 'chrome' | 'edge'
   mode: 'keyword' | 'change' | 'ai'
   keyword: string
   interval_sec: number

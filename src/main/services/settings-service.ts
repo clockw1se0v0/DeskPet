@@ -116,6 +116,13 @@ export class SettingsService {
         const v = Number(m.focus_default_minutes)
         return Number.isFinite(v) && v >= 1 && v <= 180 ? Math.round(v) : 30
       })(),
+      focus_auto_log_journal: m.focus_auto_log_journal === 'true',
+      care_sedentary_enabled: m.care_sedentary_enabled !== 'false',
+      care_sedentary_minutes: (() => {
+        const v = Number(m.care_sedentary_minutes)
+        return Number.isFinite(v) && v >= 15 && v <= 240 ? Math.round(v) : 60
+      })(),
+      care_late_night_enabled: m.care_late_night_enabled !== 'false',
       pet_shortcut: m.pet_shortcut !== undefined ? m.pet_shortcut : 'CommandOrControl+Shift+Space',
       dnd_enabled: m.dnd_enabled !== 'false',
       dnd_manual: m.dnd_manual === 'true',

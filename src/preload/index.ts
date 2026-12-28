@@ -111,6 +111,7 @@ const api: DeskPetApi = {
   browser: {
     getStatus: () => ipcRenderer.invoke('browser:getStatus'),
     openExtensionDir: () => ipcRenderer.invoke('browser:openExtensionDir'),
+    openWatchLogin: (url) => ipcRenderer.invoke('browser:openWatchLogin', url),
     saveWatch: (input) => ipcRenderer.invoke('browser:saveWatch', input),
     deleteWatch: (id) => ipcRenderer.invoke('browser:deleteWatch', id),
     checkWatchNow: (id) => ipcRenderer.invoke('browser:checkWatchNow', id)
@@ -118,6 +119,7 @@ const api: DeskPetApi = {
   focus: {
     getState: () => ipcRenderer.invoke('focus:getState'),
     getTodaySummary: () => ipcRenderer.invoke('focus:getTodaySummary'),
+    getAnnualHeatmap: () => ipcRenderer.invoke('focus:getAnnualHeatmap'),
     start: (options) => ipcRenderer.invoke('focus:start', options),
     togglePause: () => ipcRenderer.invoke('focus:togglePause'),
     stop: () => ipcRenderer.invoke('focus:stop')

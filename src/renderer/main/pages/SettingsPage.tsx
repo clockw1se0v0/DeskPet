@@ -908,20 +908,22 @@ export function SettingsPage({
                     决定桌宠和你聊天时的性格与语气，支持变量：{'{{date}} {{weekday}} {{time}} {{user_name}} {{pet_name}}'}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <div
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs"
-                    style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-hairline)' }}
-                  >
-                    <span style={{ color: 'var(--text-secondary)' }}>称呼</span>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <label className="inline-flex items-center gap-1.5 text-xs">
+                    <span style={{ color: 'var(--text-secondary)' }}>称呼我为</span>
                     <input
                       value={settings.user_name}
                       onChange={(e) => setSettings({ ...settings, user_name: e.target.value })}
                       onBlur={() => void patchSettings({ user_name: settings.user_name })}
-                      placeholder="你"
-                      className="w-20 bg-transparent text-xs font-medium outline-none"
+                      placeholder="输入昵称"
+                      className="w-24 px-2.5 py-1 rounded-xl border text-xs font-medium outline-none focus:border-[var(--accent)] transition-colors"
+                      style={{
+                        background: 'var(--bg-surface)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--text-primary)'
+                      }}
                     />
-                  </div>
+                  </label>
                   <button
                     onClick={async () => {
                       const created = await window.deskPet.prompts.save({
@@ -979,20 +981,6 @@ export function SettingsPage({
                                 设为当前
                               </button>
                             )}
-                            {p.is_builtin && (
-                              <button
-                                onClick={async () => {
-                                  await window.deskPet.prompts.resetBuiltin(p.id)
-                                  setEditingPromptId(null)
-                                  await load()
-                                  showToast('已恢复默认人设')
-                                }}
-                                className="p-1 rounded-lg hover:bg-[var(--bg-subtle)]"
-                                title="恢复默认"
-                              >
-                                <RotateCcw size={12} />
-                              </button>
-                            )}
                             <button
                               onClick={() => {
                                 if (isEditing) {
@@ -1035,24 +1023,43 @@ export function SettingsPage({
                               className="w-full p-2.5 rounded-lg border bg-transparent text-xs leading-relaxed"
                               style={{ borderColor: 'var(--border-strong)' }}
                             />
-                            <button
-                              onClick={async () => {
-                                await window.deskPet.prompts.save({
-                                  id: p.id,
-                                  kind: p.kind,
-                                  scene: p.scene,
-                                  name: promptDraftName,
-                                  content: promptDraftContent
-                                })
-                                setEditingPromptId(null)
-                                await load()
-                                showToast('人设已更新')
-                              }}
-                              className="btn-press px-3 py-1.5 rounded-lg text-xs text-white"
-                              style={{ background: 'var(--accent)' }}
-                            >
-                              保存修改
-                            </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={async () => {
+                                  await window.deskPet.prompts.save({
+                                    id: p.id,
+                                    kind: p.kind,
+                                    scene: p.scene,
+                                    name: promptDraftName,
+                                    content: promptDraftContent
+                                  })
+                                  setEditingPromptId(null)
+                                  await load()
+                                  showToast('人设已更新')
+                                }}
+                                className="btn-press px-3 py-1.5 rounded-lg text-xs text-white"
+                                style={{ background: 'var(--accent)' }}
+                              >
+                                保存修改
+                              </button>
+                              {p.is_builtin && (
+                                <button
+                                  onClick={async () => {
+                                    await window.deskPet.prompts.resetBuiltin(p.id)
+                                    setEditingPromptId(null)
+                                    await load()
+                                    showToast('已恢复默认人设')
+                                  }}
+                                  className="btn-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs hover:bg-[var(--bg-subtle)]"
+                                  style={{
+                                    borderColor: 'var(--border-strong)',
+                                    color: 'var(--text-secondary)'
+                                  }}
+                                >
+                                  <RotateCcw size={11} /> 恢复默认文案
+                                </button>
+                              )}
+                            </div>
                           </div>
                         ) : (
                           <p
@@ -1087,6 +1094,9 @@ export function SettingsPage({
                       {prompts.filter((p) => p.kind === 'scene').length} 项
                     </span>
                   </div>
+                  <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
+                    高级选项：内置 AI 功能（起草日记、月度总结、拆解待办、晨间简报等）的默认提示词，不修改也能正常使用
+                  </p>
                 </div>
               </button>
 
@@ -1108,21 +1118,6 @@ export function SettingsPage({
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-semibold">{p.name}</span>
                             <div className="flex items-center gap-1 text-xs">
-                              {p.is_builtin && (
-                                <button
-                                  onClick={async () => {
-                                    await window.deskPet.prompts.resetBuiltin(p.id)
-                                    setEditingPromptId(null)
-                                    await load()
-                                    showToast('已恢复默认指令')
-                                  }}
-                                  className="flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-[var(--bg-subtle)]"
-                                  style={{ color: 'var(--text-secondary)' }}
-                                  title="恢复默认"
-                                >
-                                  <RotateCcw size={11} /> 恢复默认
-                                </button>
-                              )}
                               <button
                                 onClick={() => {
                                   if (isEditing) {
@@ -1149,24 +1144,43 @@ export function SettingsPage({
                                 className="w-full p-2.5 rounded-lg border bg-transparent text-xs leading-relaxed"
                                 style={{ borderColor: 'var(--border-strong)' }}
                               />
-                              <button
-                                onClick={async () => {
-                                  await window.deskPet.prompts.save({
-                                    id: p.id,
-                                    kind: p.kind,
-                                    scene: p.scene,
-                                    name: p.name,
-                                    content: promptDraftContent
-                                  })
-                                  setEditingPromptId(null)
-                                  await load()
-                                  showToast('指令已更新')
-                                }}
-                                className="btn-press px-3 py-1.5 rounded-lg text-xs text-white"
-                                style={{ background: 'var(--accent)' }}
-                              >
-                                保存修改
-                              </button>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={async () => {
+                                    await window.deskPet.prompts.save({
+                                      id: p.id,
+                                      kind: p.kind,
+                                      scene: p.scene,
+                                      name: p.name,
+                                      content: promptDraftContent
+                                    })
+                                    setEditingPromptId(null)
+                                    await load()
+                                    showToast('指令已更新')
+                                  }}
+                                  className="btn-press px-3 py-1.5 rounded-lg text-xs text-white"
+                                  style={{ background: 'var(--accent)' }}
+                                >
+                                  保存修改
+                                </button>
+                                {p.is_builtin && (
+                                  <button
+                                    onClick={async () => {
+                                      await window.deskPet.prompts.resetBuiltin(p.id)
+                                      setEditingPromptId(null)
+                                      await load()
+                                      showToast('已恢复默认指令')
+                                    }}
+                                    className="btn-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs hover:bg-[var(--bg-subtle)]"
+                                    style={{
+                                      borderColor: 'var(--border-strong)',
+                                      color: 'var(--text-secondary)'
+                                    }}
+                                  >
+                                    <RotateCcw size={11} /> 恢复默认文案
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           ) : (
                             <p className="text-xs whitespace-pre-wrap" style={{ color: 'var(--text-secondary)' }}>
@@ -1636,7 +1650,7 @@ export function SettingsPage({
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5 text-xs">
                 <label
                   className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border cursor-pointer transition-colors hover:border-[var(--border-strong)]"
                   style={{ borderColor: 'var(--border-hairline)', background: 'var(--bg-canvas)' }}
@@ -1658,21 +1672,6 @@ export function SettingsPage({
                     type="checkbox"
                     checked={settings.snow_enabled}
                     onChange={(e) => void patchSettings({ snow_enabled: e.target.checked })}
-                    className="w-4 h-4 accent-[var(--accent)] shrink-0"
-                  />
-                </label>
-                <label
-                  className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border cursor-pointer transition-colors hover:border-[var(--border-strong)]"
-                  style={{
-                    borderColor: settings.dnd_manual ? 'var(--accent)' : 'var(--border-hairline)',
-                    background: settings.dnd_manual ? 'var(--accent-soft)' : 'var(--bg-canvas)'
-                  }}
-                >
-                  <span className="font-medium">免打扰模式</span>
-                  <input
-                    type="checkbox"
-                    checked={settings.dnd_manual}
-                    onChange={(e) => void patchSettings({ dnd_manual: e.target.checked })}
                     className="w-4 h-4 accent-[var(--accent)] shrink-0"
                   />
                 </label>

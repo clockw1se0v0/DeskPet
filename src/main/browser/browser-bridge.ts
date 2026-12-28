@@ -22,6 +22,11 @@ export type WatchAiEvaluator = (input: {
   condition: string
 }) => Promise<{ shouldNotify: boolean; summary: string }>
 
+export type BuiltinPageFetcher = (
+  url: string,
+  timeoutMs?: number
+) => Promise<{ title: string; url: string; text: string }>
+
 interface PendingRequest {
   resolve: (value: unknown) => void
   reject: (err: Error) => void
@@ -102,7 +107,7 @@ export class BrowserBridge {
   private clients = new Map<string, ConnectedBrowser>()
   private watchTimer: NodeJS.Timeout | null = null
   private checkingWatches = new Set<string>()
-  private watchSources = new Map<string, 'tab' | 'fetch'>()
+  private watchSources = new Map<string, 'tab' | 'fetch' | 'builtin'>()
   private running = false
   private enabled = true
   private watchesEnabled = true
@@ -110,6 +115,7 @@ export class BrowserBridge {
   private activePort = BROWSER_BRIDGE_PORT
   private lastError: string | null = null
   private aiEvaluator?: WatchAiEvaluator
+  private builtinFetcher?: BuiltinPageFetcher
 
   constructor(
     private readonly database: AppDatabase,
@@ -120,6 +126,23 @@ export class BrowserBridge {
 
   public setAiEvaluator(evaluator: WatchAiEvaluator): void {
     this.aiEvaluator = evaluator
+  }
+
+  public setBuiltinFetcher(fetcher: BuiltinPageFetcher | null): void {
+    this.builtinFetcher = fetcher ?? undefined
+    this.syncWatchTimer()
+  }
+
+  private syncWatchTimer(): void {
+    const shouldTick = this.watchesEnabled && (this.enabled || Boolean(this.builtinFetcher))
+    if (shouldTick && !this.watchTimer) {
+      this.watchTimer = setInterval(() => {
+        void this.tickWatches()
+      }, 15_000)
+    } else if (!shouldTick && this.watchTimer) {
+      clearInterval(this.watchTimer)
+      this.watchTimer = null
+    }
   }
 
   public isRunning(): boolean {
@@ -155,6 +178,7 @@ export class BrowserBridge {
 
   public setWatchesEnabled(enabled: boolean): void {
     this.watchesEnabled = enabled
+    this.syncWatchTimer()
     this.onChanged?.('browser')
   }
 
@@ -247,15 +271,11 @@ export class BrowserBridge {
 
     this.server = server
     tryListen()
-    if (!this.watchTimer) {
-      this.watchTimer = setInterval(() => {
-        void this.tickWatches()
-      }, 15_000)
-    }
+    this.syncWatchTimer()
   }
 
-  public stop(): void {
-    if (this.watchTimer) {
+  public stop(stopWatches = false): void {
+    if (stopWatches && this.watchTimer) {
       clearInterval(this.watchTimer)
       this.watchTimer = null
     }
@@ -587,7 +607,7 @@ export class BrowserBridge {
     input: Partial<Omit<BrowserPageWatch, 'browser'>> & {
       name: string
       url: string
-      browser?: 'chrome' | 'edge' | null | ''
+      browser?: 'builtin' | 'chrome' | 'edge' | null | ''
     }
   ): BrowserPageWatch {
     const now = Date.now()
@@ -596,8 +616,10 @@ export class BrowserBridge {
     if (!/^https?:\/\//i.test(normalizedUrl)) {
       throw new Error('监控网址必须以 http:// 或 https:// 开头')
     }
-    const normalizedBrowser: 'chrome' | 'edge' | undefined =
-      input.browser === 'chrome' || input.browser === 'edge' ? input.browser : undefined
+    const normalizedBrowser: 'builtin' | 'chrome' | 'edge' | undefined =
+      input.browser === 'builtin' || input.browser === 'chrome' || input.browser === 'edge'
+        ? input.browser
+        : undefined
     const interval = Math.max(15, Math.min(3600, Math.round(Number(input.interval_sec ?? 60) || 60)))
 
     if (input.id) {
@@ -657,12 +679,23 @@ export class BrowserBridge {
     return this.executeWatchCheck(watch, true)
   }
 
+  private shouldUseBuiltinEngine(watch: BrowserPageWatch): boolean {
+    if (watch.browser === 'builtin') return true
+    if (watch.browser === 'chrome' || watch.browser === 'edge') return false
+    // Auto mode: prefer connected external browser extension; fall back to builtin background engine
+    if (this.enabled && this.clients.size > 0) return false
+    return Boolean(this.builtinFetcher)
+  }
+
   private async tickWatches(): Promise<void> {
-    if (!this.enabled || !this.watchesEnabled || this.clients.size === 0) return
+    if (!this.watchesEnabled) return
     const now = Date.now()
     const watches = this.listWatches().filter((w) => w.enabled)
     for (const w of watches) {
       if (this.checkingWatches.has(w.id)) continue
+      const useBuiltin = this.shouldUseBuiltinEngine(w)
+      if (useBuiltin && !this.builtinFetcher) continue
+      if (!useBuiltin && (!this.enabled || this.clients.size === 0)) continue
       const last = w.last_checked_at ?? 0
       if (now - last >= w.interval_sec * 1000) {
         void this.executeWatchCheck(w, false)
@@ -679,17 +712,44 @@ export class BrowserBridge {
     }
     this.checkingWatches.add(watch.id)
     try {
-      const { browser, result } = await this.sendCommand<{
+      let browserLabel = ''
+      let result: {
         title: string
         url: string
         text: string
-        source: 'tab' | 'fetch'
-      }>(
-        'check_watch',
-        { url: watch.url, autoReload: watch.auto_reload },
-        watch.browser,
-        20_000
-      )
+        source: 'tab' | 'fetch' | 'builtin'
+      }
+
+      if (this.shouldUseBuiltinEngine(watch)) {
+        if (!this.builtinFetcher) {
+          throw new Error('内置后台网页监控引擎不可用')
+        }
+        const fetched = await this.builtinFetcher(watch.url, 22_000)
+        browserLabel = '内置后台'
+        result = {
+          title: fetched.title,
+          url: fetched.url,
+          text: fetched.text,
+          source: 'builtin'
+        }
+      } else {
+        const extBrowser =
+          watch.browser === 'chrome' || watch.browser === 'edge' ? watch.browser : undefined
+        const cmdRes = await this.sendCommand<{
+          title: string
+          url: string
+          text: string
+          source: 'tab' | 'fetch'
+        }>(
+          'check_watch',
+          { url: watch.url, autoReload: watch.auto_reload },
+          extBrowser,
+          20_000
+        )
+        browserLabel = cmdRes.browser
+        result = cmdRes.result
+      }
+      const browser = browserLabel
 
       const now = Date.now()
       // Re-fetch watch after async command to avoid stale state if user deleted/disabled mid-check

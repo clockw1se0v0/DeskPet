@@ -1,7 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, nativeImage, net, protocol, safeStorage } from 'electron'
+import { app, nativeImage, net, powerMonitor, protocol, safeStorage } from 'electron'
+import { formatLocalDate } from '@shared/date'
 import type { DataChangedEvent } from '@shared/types'
 import { AppDatabase } from './db'
 import { BackupService } from './services/backup-service'
@@ -20,6 +21,7 @@ import { SettingsService, type SecretCrypto } from './services/settings-service'
 import { TrashService } from './services/trash-service'
 import { AiOrchestrator } from './ai/orchestrator'
 import { BrowserBridge } from './browser/browser-bridge'
+import { BuiltinWebWatcher } from './browser/builtin-web-watcher'
 import { AppScheduler } from './scheduler'
 import { WindowManager } from './windows'
 import { SystemIntegration } from './system'
@@ -59,6 +61,7 @@ if (!gotLock) {
 let windowManager: WindowManager | null = null
 let scheduler: AppScheduler | null = null
 let browserBridge: BrowserBridge | null = null
+let builtinWebWatcher: BuiltinWebWatcher | null = null
 let aiOrchestratorRef: AiOrchestrator | null = null
 let systemIntegration: SystemIntegration | null = null
 let focusServiceRef: FocusService | null = null
@@ -269,9 +272,11 @@ app.whenReady().then(() => {
   const extensionDir = extDirCandidates.find((p) => fs.existsSync(p)) ?? extDirCandidates[1]
 
   const initSettings = settingsService.get()
+  builtinWebWatcher = new BuiltinWebWatcher()
   browserBridge = new BrowserBridge(database, extensionDir, dispatchPetNotification, () =>
     emitDataChanged('browser')
   )
+  browserBridge.setBuiltinFetcher((url, timeoutMs) => builtinWebWatcher!.fetchPage(url, timeoutMs))
   browserBridge.setPort(initSettings.browser_bridge_port)
   browserBridge.setWatchesEnabled(true)
   browserBridge.setEnabled(initSettings.browser_bridge_enabled)
@@ -280,7 +285,36 @@ app.whenReady().then(() => {
     onStateChange: (state) => windowManager?.broadcast('focus:state', state),
     onFocusActiveChange: (active) => scheduler?.setFocusActive(active),
     onPetStateChange: (petState) => windowManager?.broadcast('pet:state-change', petState),
-    onNotify: (notification) => dispatchPetNotification(notification)
+    onNotify: (notification) => dispatchPetNotification(notification),
+    onSessionRecorded: ({ label, minutes, now }) => {
+      if (!settingsService.get().focus_auto_log_journal) return
+      const today = formatLocalDate(now)
+      const types = journalService.listTypes(false)
+      const targetType = types[0]
+      if (!targetType) return
+      const topic = label.trim() || '专注时段'
+      const line = `- 专注 ${minutes} 分钟：${topic}`
+      const existingEntries = journalService.listEntriesByDate(today)
+      if (existingEntries.length > 0) {
+        const first = existingEntries[0]
+        journalService.saveEntry({
+          id: first.id,
+          type_id: first.type_id,
+          date: first.date,
+          title: first.title,
+          content: first.content ? `${first.content.trimEnd()}\n${line}` : line,
+          is_private: first.is_private
+        })
+      } else {
+        journalService.saveEntry({
+          type_id: targetType.id,
+          date: today,
+          title: '',
+          content: line,
+          is_private: targetType.default_private
+        })
+      }
+    }
   })
   focusServiceRef = focusService
 
@@ -319,7 +353,8 @@ app.whenReady().then(() => {
     dispatchPetNotification,
     (inDnd) => {
       windowManager?.broadcast('pet:state-change', inDnd ? 'sleeping' : 'idle')
-    }
+    },
+    () => powerMonitor.getSystemIdleTime()
   )
 
   registerIpcHandlers({
@@ -340,6 +375,7 @@ app.whenReady().then(() => {
     trashService,
     aiOrchestrator,
     browserBridge,
+    builtinWebWatcher,
     scheduler,
     windowManager,
     systemIntegration,
@@ -397,7 +433,8 @@ app.on('before-quit', () => {
     aiOrchestratorRef?.stopAllStreams()
     focusServiceRef?.dispose()
     scheduler?.stop()
-    browserBridge?.stop()
+    browserBridge?.stop(true)
+    builtinWebWatcher?.dispose()
     systemIntegration?.dispose()
   }
 })

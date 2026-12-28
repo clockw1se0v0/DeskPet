@@ -29,6 +29,7 @@ export function FocusPage({ refreshKey }: { refreshKey: number }) {
   const [focusState, setFocusState] = useState<FocusSessionState>(IDLE_STATE)
   const [summary, setSummary] = useState<FocusSummaryToday>({ count: 0, total_minutes: 0, sessions: [] })
   const [defaultMinutes, setDefaultMinutes] = useState(30)
+  const [autoLogJournal, setAutoLogJournal] = useState(false)
   const [minutes, setMinutes] = useState(30)
   const [minutesInput, setMinutesInput] = useState('30')
   const [label, setLabel] = useState('')
@@ -55,6 +56,7 @@ export function FocusPage({ refreshKey }: { refreshKey: number }) {
     setSummary(sum)
     const defMin = settings.focus_default_minutes || 30
     setDefaultMinutes(defMin)
+    setAutoLogJournal(Boolean(settings.focus_auto_log_journal))
     if (!initializedMinRef.current) {
       initializedMinRef.current = true
       setMinutes(defMin)
@@ -355,11 +357,35 @@ export function FocusPage({ refreshKey }: { refreshKey: number }) {
             className="rounded-2xl border p-5 space-y-3"
             style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-hairline)' }}
           >
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">今日专注记录</h2>
-              <span className="text-xs tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-                共 {summary.count} 条
-              </span>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold">今日专注记录</h2>
+                <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+                  （结束或满 1 分钟提前结束将自动记录）
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <label
+                  className="inline-flex items-center gap-1.5 text-xs cursor-pointer"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={autoLogJournal}
+                    onChange={async (e) => {
+                      const next = e.target.checked
+                      setAutoLogJournal(next)
+                      await window.deskPet.settings.update({ focus_auto_log_journal: next })
+                      showToast(next ? '已开启：专注结束自动写入今日记录' : '已关闭自动写入今日记录')
+                    }}
+                    className="w-3.5 h-3.5 accent-[var(--accent)]"
+                  />
+                  <span>自动写入今日记录</span>
+                </label>
+                <span className="text-xs tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+                  共 {summary.count} 条
+                </span>
+              </div>
             </div>
 
             {summary.sessions.length === 0 ? (

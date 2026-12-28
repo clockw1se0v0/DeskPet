@@ -402,4 +402,81 @@ describe('Audit regression tests', () => {
     expect(settings.get().pet_click_through).toBe(true)
     db.close()
   })
+
+  it('BrowserBridge executes builtin background watches without any external browser extension connected', async () => {
+    const db = new AppDatabase(':memory:')
+    const notifications: Array<{ kind: string; title: string; body: string }> = []
+    const bridge = new BrowserBridge(db, os.tmpdir(), (n) => {
+      notifications.push({ kind: n.kind, title: n.title, body: n.body })
+    })
+    bridge.setEnabled(false)
+    bridge.setWatchesEnabled(true)
+    bridge.setBuiltinFetcher(async (url) => ({
+      title: '商品详情页',
+      url,
+      text: '当前库存状态：有货，支持立即下单发货。'
+    }))
+
+    const watch = bridge.saveWatch({
+      name: '库存补货监控',
+      url: 'https://example.com/item/1',
+      browser: 'builtin',
+      mode: 'keyword',
+      keyword: '有货',
+      interval_sec: 60
+    })
+    expect(watch.browser).toBe('builtin')
+
+    const res = await bridge.checkWatchNow(watch.id)
+    expect(res.ok).toBe(true)
+    expect(res.triggered).toBe(true)
+    expect(res.message).toContain('已匹配关键词「有货」')
+    expect(notifications.length).toBe(1)
+    expect(notifications[0].kind).toBe('browser_watch')
+
+    const watch2 = bridge.saveWatch({
+      name: '普通页面监控',
+      url: 'https://example.com/item/2',
+      browser: 'builtin',
+      mode: 'change',
+      keyword: '',
+      interval_sec: 60
+    })
+    const res2 = await bridge.checkWatchNow(watch2.id)
+    expect(res2.ok).toBe(true)
+    expect(res2.triggered).toBe(false)
+    expect(res2.message).toContain('已记录初始基准')
+
+    bridge.stop(true)
+    db.close()
+  })
+
+  it('FocusService auto-records early-stopped focus sessions >= 1 minute and ignores < 1 minute', () => {
+    const db = new AppDatabase(':memory:')
+    const recorded: Array<{ label: string; minutes: number }> = []
+    const focus = new FocusService(db, {
+      onSessionRecorded: ({ label, minutes }) => recorded.push({ label, minutes })
+    })
+
+    // Start 25m focus, stop after 30s -> should NOT record
+    focus.start({ minutes: 25, label: '误触测试', phase: 'focus' })
+    for (let i = 0; i < 30; i += 1) focus.tickOnce()
+    focus.stop()
+    expect(focus.getTodaySummary().count).toBe(0)
+    expect(recorded.length).toBe(0)
+
+    // Start 25m focus, tick 125s (~2 min), then stop early -> should auto-record 2 min
+    focus.start({ minutes: 25, label: '提前结束专注', phase: 'focus' })
+    for (let i = 0; i < 125; i += 1) focus.tickOnce()
+    focus.stop()
+
+    const summary = focus.getTodaySummary()
+    expect(summary.count).toBe(1)
+    expect(summary.total_minutes).toBe(2)
+    expect(summary.sessions[0].label).toBe('提前结束专注')
+    expect(recorded).toEqual([{ label: '提前结束专注', minutes: 2 }])
+
+    focus.dispose()
+    db.close()
+  })
 })

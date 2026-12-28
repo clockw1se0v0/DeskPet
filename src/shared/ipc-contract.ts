@@ -1,4 +1,5 @@
 import type {
+  AnnualHeatmapData,
   AppSettings,
   AiStreamChunkEvent,
   BrowserBridgeStatus,
@@ -321,11 +322,12 @@ export interface DeskPetApi {
   browser: {
     getStatus: () => Promise<BrowserBridgeStatus>
     openExtensionDir: () => Promise<void>
+    openWatchLogin: (url: string) => Promise<void>
     saveWatch: (
       input: Partial<Omit<BrowserPageWatch, 'browser'>> & {
         name: string
         url: string
-        browser?: 'chrome' | 'edge' | null | ''
+        browser?: 'builtin' | 'chrome' | 'edge' | null | ''
       }
     ) => Promise<BrowserPageWatch>
     deleteWatch: (id: string) => Promise<void>
@@ -336,6 +338,7 @@ export interface DeskPetApi {
   focus: {
     getState: () => Promise<FocusSessionState>
     getTodaySummary: () => Promise<FocusSummaryToday>
+    getAnnualHeatmap: () => Promise<AnnualHeatmapData>
     start: (options: {
       minutes: number
       label?: string

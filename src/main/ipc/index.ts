@@ -18,6 +18,7 @@ import type { SettingsService } from '../services/settings-service'
 import type { TrashService } from '../services/trash-service'
 import type { AiOrchestrator } from '../ai/orchestrator'
 import type { BrowserBridge } from '../browser/browser-bridge'
+import type { BuiltinWebWatcher } from '../browser/builtin-web-watcher'
 import type { AppScheduler } from '../scheduler'
 import type { WindowManager } from '../windows'
 import type { SystemIntegration } from '../system'
@@ -40,6 +41,7 @@ export interface IpcDependencies {
   trashService: TrashService
   aiOrchestrator: AiOrchestrator
   browserBridge: BrowserBridge
+  builtinWebWatcher?: BuiltinWebWatcher
   scheduler: AppScheduler
   windowManager: WindowManager
   systemIntegration: SystemIntegration
@@ -65,6 +67,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     trashService,
     aiOrchestrator,
     browserBridge,
+    builtinWebWatcher,
     scheduler,
     windowManager,
     systemIntegration,
@@ -342,11 +345,17 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
       } else if (actionId === 'open_watched_url' && payload?.url) {
         const url = String(payload.url)
         const browser = payload.browser === 'chrome' || payload.browser === 'edge' ? payload.browser : undefined
-        try {
-          await browserBridge.sendCommand('open_url', { url }, browser)
-        } catch {
+        if (payload.browser === 'builtin') {
           if (/^https?:\/\//i.test(url)) {
             await shell.openExternal(url)
+          }
+        } else {
+          try {
+            await browserBridge.sendCommand('open_url', { url }, browser)
+          } catch {
+            if (/^https?:\/\//i.test(url)) {
+              await shell.openExternal(url)
+            }
           }
         }
       }
@@ -446,6 +455,9 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle('browser:openExtensionDir', async () => {
     await shell.openPath(browserBridge.getStatus().extensionDir)
   })
+  ipcMain.handle('browser:openWatchLogin', (_e, url: string) => {
+    builtinWebWatcher?.openLoginWindow(url)
+  })
   ipcMain.handle('browser:saveWatch', (_e, input) => browserBridge.saveWatch(input))
   ipcMain.handle('browser:deleteWatch', (_e, id: string) => browserBridge.deleteWatch(id))
   ipcMain.handle('browser:checkWatchNow', (_e, id: string) => browserBridge.checkWatchNow(id))
@@ -453,6 +465,63 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   // Focus / Pomodoro timer
   ipcMain.handle('focus:getState', () => focusService.getState())
   ipcMain.handle('focus:getTodaySummary', () => focusService.getTodaySummary())
+  ipcMain.handle('focus:getAnnualHeatmap', () => {
+    const entryRows = database.db
+      .prepare('SELECT date, COUNT(*) as cnt FROM journal_entries WHERE deleted_at IS NULL GROUP BY date')
+      .all() as Array<{ date: string; cnt: number }>
+    const focusByDate = focusService.getFocusHistoryByDate()
+    const days: Record<string, { entryCount: number; focusMinutes: number; focusCount: number }> = {}
+
+    for (const r of entryRows) {
+      days[r.date] = {
+        entryCount: Number(r.cnt) || 0,
+        focusMinutes: focusByDate[r.date]?.minutes ?? 0,
+        focusCount: focusByDate[r.date]?.count ?? 0
+      }
+    }
+    for (const [date, f] of Object.entries(focusByDate)) {
+      if (!days[date]) {
+        days[date] = { entryCount: 0, focusMinutes: f.minutes, focusCount: f.count }
+      }
+    }
+
+    const activeDates = Object.keys(days)
+      .filter((d) => days[d].entryCount > 0 || days[d].focusCount > 0)
+      .sort()
+    let longestStreak = 0
+    let curStreak = 0
+    let prevTime: number | null = null
+    for (const d of activeDates) {
+      const t = new Date(`${d}T00:00:00`).getTime()
+      if (prevTime !== null && Math.round((t - prevTime) / 86_400_000) === 1) {
+        curStreak += 1
+      } else {
+        curStreak = 1
+      }
+      if (curStreak > longestStreak) longestStreak = curStreak
+      prevTime = t
+    }
+
+    let totalFocusMinutes = 0
+    let totalFocusSessions = 0
+    for (const f of Object.values(focusByDate)) {
+      totalFocusMinutes += f.minutes
+      totalFocusSessions += f.count
+    }
+
+    const todoRow = database.db
+      .prepare("SELECT COUNT(*) as cnt FROM todos WHERE deleted_at IS NULL AND status = 'done' AND parent_id IS NULL")
+      .get() as { cnt: number } | undefined
+
+    return {
+      days,
+      totalActiveDays: activeDates.length,
+      longestStreak,
+      totalFocusMinutes,
+      totalFocusSessions,
+      completedTodos: Number(todoRow?.cnt ?? 0)
+    }
+  })
   ipcMain.handle('focus:start', (_e, options) => focusService.start(options))
   ipcMain.handle('focus:togglePause', () => focusService.togglePause())
   ipcMain.handle('focus:stop', () => focusService.stop())

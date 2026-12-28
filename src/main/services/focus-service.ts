@@ -23,6 +23,7 @@ export interface FocusServiceCallbacks {
   onFocusActiveChange?: (active: boolean) => void
   onPetStateChange?: (state: 'idle' | 'thinking' | 'sleeping' | 'happy') => void
   onNotify?: (notification: PetBubbleNotification) => void
+  onSessionRecorded?: (info: { label: string; minutes: number; todoId: string | null; now: Date }) => void
 }
 
 export class FocusService {
@@ -116,16 +117,59 @@ export class FocusService {
     return this.getState()
   }
 
-  public stop(): FocusSessionState {
-    const wasActive = this.state.phase !== 'idle'
+  public stop(now = new Date()): FocusSessionState {
+    const stopped = { ...this.state }
+    const wasActive = stopped.phase !== 'idle'
     this.clearTimer()
     this.state = { ...IDLE_STATE }
+    if (stopped.phase === 'focus') {
+      const elapsedSec = Math.max(0, stopped.duration_sec - stopped.remaining_sec)
+      if (elapsedSec >= 60) {
+        const minutes = Math.max(1, Math.round(elapsedSec / 60))
+        this.recordCompletedSession(stopped.label, minutes, now)
+        this.callbacks.onSessionRecorded?.({
+          label: stopped.label,
+          minutes,
+          todoId: stopped.todo_id,
+          now
+        })
+      }
+    }
     if (wasActive) {
       this.callbacks.onFocusActiveChange?.(false)
       this.callbacks.onPetStateChange?.('idle')
     }
     this.emitState()
     return this.getState()
+  }
+
+  public getFocusHistoryByDate(): Record<string, { count: number; minutes: number }> {
+    const rows = this.database.db
+      .prepare("SELECT key, value FROM local_state WHERE key LIKE 'focus_history_%'")
+      .all() as Array<{ key: string; value: string }>
+    const map: Record<string, { count: number; minutes: number }> = {}
+    for (const row of rows) {
+      const date = row.key.slice('focus_history_'.length)
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
+      try {
+        const parsed = JSON.parse(row.value)
+        if (!Array.isArray(parsed)) continue
+        let count = 0
+        let minutes = 0
+        for (const item of parsed) {
+          if (item && typeof item.minutes === 'number') {
+            count += 1
+            minutes += Math.max(1, Math.round(item.minutes))
+          }
+        }
+        if (count > 0) {
+          map[date] = { count, minutes }
+        }
+      } catch {
+        // ignore corrupt row
+      }
+    }
+    return map
   }
 
   /** Exposed for unit tests to simulate countdown ticks deterministically */
@@ -150,6 +194,12 @@ export class FocusService {
 
     if (finished.phase === 'focus') {
       this.recordCompletedSession(finished.label, minutes, now)
+      this.callbacks.onSessionRecorded?.({
+        label: finished.label,
+        minutes,
+        todoId: finished.todo_id,
+        now
+      })
       this.callbacks.onPetStateChange?.('happy')
       const summary = this.getTodaySummary(now)
       const topicText = finished.label ? `「${finished.label}」` : ''

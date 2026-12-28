@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Archive,
+  BarChart3,
   Calendar as CalendarIcon,
   Check,
   ChevronDown,
@@ -29,6 +30,7 @@ import type { DayMaterials, JournalEntry, JournalType, MonthCalendarSummary } fr
 import { MarkdownView } from '@renderer/shared/MarkdownView'
 import { AppleSelect } from '@renderer/shared/AppleSelect'
 import { ConfirmDialog } from '@renderer/shared/ConfirmDialog'
+import { AnnualHeatmapModal } from '../components/AnnualHeatmapModal'
 import {
   RichMarkdownEditor,
   type RichMarkdownEditorHandle
@@ -96,6 +98,7 @@ export function JournalPage({
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'conflict'>('idle')
   const [aiBusy, setAiBusy] = useState(false)
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+  const [heatmapOpen, setHeatmapOpen] = useState(false)
   const [typeManagerOpen, setTypeManagerOpen] = useState(false)
   const [newTypeName, setNewTypeName] = useState('')
   const [newTypeColor, setNewTypeColor] = useState('#0071E3')
@@ -765,6 +768,14 @@ export function JournalPage({
               title="导出本月 Markdown"
             >
               <Download size={14} />
+            </button>
+            <button
+              onClick={() => setHeatmapOpen(true)}
+              className="btn-press p-1.5 rounded-xl border"
+              style={{ borderColor: 'var(--border-strong)', background: 'var(--bg-surface)' }}
+              title="记录与专注热力图回顾"
+            >
+              <BarChart3 size={14} style={{ color: 'var(--accent)' }} />
             </button>
           </div>
         </div>
@@ -1448,6 +1459,25 @@ export function JournalPage({
           }
           await loadData()
           showToast('已移入回收站')
+        }}
+      />
+
+      <AnnualHeatmapModal
+        open={heatmapOpen}
+        onClose={() => setHeatmapOpen(false)}
+        onSelectDate={(dateStr) => {
+          const [y, m] = dateStr.split('-').map(Number)
+          if (y && m) {
+            setViewYear(y)
+            setViewMonth(m)
+          }
+          void flushPendingSave().then(() => {
+            dirtyRef.current = false
+            setIsEditing(false)
+            setActiveId(null)
+            setSelectedDate(dateStr)
+            setLeftMode('calendar')
+          })
         }}
       />
 

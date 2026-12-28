@@ -495,7 +495,11 @@ export const ALL_AI_TOOLS: ChatToolDef[] = [
           interval_sec: { type: 'number', description: '检测间隔秒数（15~3600），默认 60' },
           auto_reload: { type: 'boolean', description: '如果对应网页已在标签页打开，检测时是否自动刷新该标签页，默认 false（不打扰正在浏览的页面）' },
           pause_on_trigger: { type: 'boolean', description: '触发一次提醒后是否自动暂停该监控任务，默认 false' },
-          browser: { type: 'string', enum: ['chrome', 'edge'], description: '可选，指定用 Chrome 或 Edge 检测' }
+          browser: {
+            type: 'string',
+            enum: ['builtin', 'chrome', 'edge'],
+            description: '可选，builtin=内置后台静默渲染（免装扩展、免开浏览器），chrome/edge=使用外部浏览器扩展；留空自动选择'
+          }
         },
         required: ['name', 'url']
       }
@@ -1537,7 +1541,10 @@ export class AiToolExecutor {
               : undefined
           const keywordVal = typeof args.keyword === 'string' ? args.keyword.trim() : ''
           const effectiveMode = modeVal ?? (keywordVal ? 'keyword' : 'change')
-          const browser = args.browser === 'chrome' || args.browser === 'edge' ? args.browser : undefined
+          const browser =
+            args.browser === 'builtin' || args.browser === 'chrome' || args.browser === 'edge'
+              ? args.browser
+              : undefined
           const existingWatch = this.browserBridge!
             .listWatches()
             .find((w) => w.url === urlVal && w.mode === effectiveMode && w.keyword === keywordVal)

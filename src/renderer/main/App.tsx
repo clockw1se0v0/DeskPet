@@ -7,7 +7,6 @@ import {
   MessageCircle,
   Search,
   Settings,
-  Snowflake,
   Sparkles,
   StickyNote,
   Timer,
@@ -346,23 +345,6 @@ export function App() {
           </div>
 
           <div className="space-y-1.5">
-            <button
-              onClick={() => {
-                const next = !snowEnabled
-                setSnowEnabled(next)
-                void window.deskPet.settings.update({ snow_enabled: next })
-              }}
-              className="btn-press w-full py-2 px-3 rounded-xl text-xs font-medium border flex items-center justify-center gap-1.5"
-              style={{
-                background: snowEnabled ? 'var(--accent-soft)' : 'var(--bg-surface)',
-                borderColor: snowEnabled ? 'var(--accent)' : 'var(--border-hairline)',
-                color: snowEnabled ? 'var(--accent)' : 'var(--text-secondary)'
-              }}
-              title="全局开关飘雪特效"
-            >
-              <Snowflake size={13} />
-              {snowEnabled ? '飘雪特效：开' : '飘雪特效：关'}
-            </button>
             <button
               onClick={() => void window.deskPet.window.togglePet()}
               className="btn-press w-full py-2 px-3 rounded-xl text-xs font-medium border text-center"
